@@ -60,8 +60,16 @@ function broadcastMatchState(match: InternalMatch, now = Date.now()): void {
   }
 }
 
+const APK_RELEASE_URL =
+  process.env.APK_DOWNLOAD_URL ||
+  'https://github.com/PatelShrey123/shadowhunt/releases/latest/download/ShadowHunt.apk';
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, activeMatches: matches.size });
+});
+
+app.get('/download', (_req, res) => {
+  res.redirect(302, APK_RELEASE_URL);
 });
 
 app.get('/api/matches/:code', (req, res) => {

@@ -123,8 +123,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {!isNativeApp() && (
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
-                  href="https://github.com/PatelShrey123/shadowhunt/releases/latest/download/ShadowHunt.apk"
-                  download="ShadowHunt.apk"
+                  href="/download"
                   className="sh-btn sh-cut inline-flex items-center gap-2.5 border border-[#B39DFF]/40 bg-[#1D1438] px-4 py-3 text-xs sm:text-sm font-bold text-white hover:bg-[#2A1670]"
                 >
                   <Download className="h-4 w-4 text-[#B39DFF]" />
