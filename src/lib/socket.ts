@@ -48,6 +48,14 @@ export function getSessionToken(): string {
 }
 
 let socketInstance: Socket | null = null;
+const stateListeners = new Set<(state: unknown) => void>();
+
+export function onMatchState(listener: (state: unknown) => void): () => void {
+  stateListeners.add(listener);
+  return () => {
+    stateListeners.delete(listener);
+  };
+}
 
 export function getSocket(): Socket {
   if (!socketInstance) {
@@ -55,6 +63,9 @@ export function getSocket(): Socket {
     socketInstance = io(url || undefined, {
       autoConnect: true,
       transports: ['websocket', 'polling'],
+    });
+    socketInstance.on('match:state', (state: unknown) => {
+      for (const fn of stateListeners) fn(state);
     });
   }
   return socketInstance;

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Coordinates, MatchSettings, MatchViewState, Team } from '../shared/types';
-import { getSessionToken, getSocket } from './lib/socket';
+import { getSessionToken, getSocket, onMatchState } from './lib/socket';
 import { LandingPage } from './components/LandingPage';
 import { LobbyView } from './components/LobbyView';
 import { LiveMatchView } from './components/LiveMatchView';
@@ -16,14 +16,10 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const socket = getSocket();
-    const onState = (state: MatchViewState) => {
-      setMatchState(state);
-    };
-    socket.on('match:state', onState);
-    return () => {
-      socket.off('match:state', onState);
-    };
+    getSocket();
+    return onMatchState((state) => {
+      setMatchState(state as MatchViewState);
+    });
   }, []);
 
   const handleCreateMatch = useCallback((name: string) => {
@@ -33,12 +29,13 @@ export const App: React.FC = () => {
     socket.emit(
       'match:create',
       { name, sessionToken: getSessionToken() },
-      (res: { ok: boolean; code?: string; error?: string }) => {
+      (res: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
         setBusy(false);
         if (!res.ok) {
           setError(res.error || 'Could not create match.');
-        } else if (res.code) {
-          window.history.replaceState(null, '', `/?code=${res.code}`);
+        } else {
+          if (res.state) setMatchState(res.state);
+          if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
         }
       },
     );
@@ -51,12 +48,13 @@ export const App: React.FC = () => {
     socket.emit(
       'match:join',
       { code, name, sessionToken: getSessionToken() },
-      (res: { ok: boolean; code?: string; error?: string }) => {
+      (res: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
         setBusy(false);
         if (!res.ok) {
           setError(res.error || 'Could not join match.');
-        } else if (res.code) {
-          window.history.replaceState(null, '', `/?code=${res.code}`);
+        } else {
+          if (res.state) setMatchState(res.state);
+          if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
         }
       },
     );

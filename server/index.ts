@@ -117,8 +117,9 @@ io.on('connection', (socket) => {
       activeCode = code;
       activePlayerId = host.id;
       socket.join(code);
+      const hostView = getViewState(match, host.id);
       broadcastMatchState(match);
-      safeAck(ack, { ok: true, code, playerId: host.id });
+      safeAck(ack, { ok: true, code, playerId: host.id, state: hostView });
     },
   );
 
@@ -126,7 +127,13 @@ io.on('connection', (socket) => {
     'match:join',
     (
       payload: { code: string; name: string; sessionToken: string },
-      ack?: (res: { ok: boolean; code?: string; playerId?: string; error?: string }) => void,
+      ack?: (res: {
+        ok: boolean;
+        code?: string;
+        playerId?: string;
+        state?: ReturnType<typeof getViewState>;
+        error?: string;
+      }) => void,
     ) => {
       const code = (payload.code || '').trim().toUpperCase();
       const match = matches.get(code);
@@ -145,8 +152,9 @@ io.on('connection', (socket) => {
         activeCode = code;
         activePlayerId = existing.id;
         socket.join(code);
+        const view = getViewState(match, existing.id);
         broadcastMatchState(match);
-        safeAck(ack, { ok: true, code, playerId: existing.id });
+        safeAck(ack, { ok: true, code, playerId: existing.id, state: view });
         return;
       }
 
@@ -164,8 +172,9 @@ io.on('connection', (socket) => {
       activePlayerId = player.id;
       socket.join(code);
       addEvent(match, 'info', `${player.name} joined the match.`);
+      const view = getViewState(match, player.id);
       broadcastMatchState(match);
-      safeAck(ack, { ok: true, code, playerId: player.id });
+      safeAck(ack, { ok: true, code, playerId: player.id, state: view });
     },
   );
 
