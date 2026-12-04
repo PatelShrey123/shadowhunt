@@ -15,6 +15,7 @@ interface TacticalMapProps {
   youId: string;
   mapStyle?: MapStyle;
   followCoords?: Coordinates | null;
+  panTrigger?: { coords: Coordinates; seq: number } | null;
   onUserDrag?: () => void;
   interactiveCenterPick?: boolean;
   onPickCenter?: (coords: Coordinates) => void;
@@ -33,6 +34,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
   youId,
   mapStyle = 'satellite',
   followCoords = null,
+  panTrigger = null,
   onUserDrag,
   interactiveCenterPick = false,
   onPickCenter,
@@ -147,6 +149,13 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
       map.panTo([followCoords.lat, followCoords.lng], { animate: true });
     }
   }, [followCoords]);
+
+  // Explicit one-shot pan trigger (e.g. "Zone" button or tapping Hunter Compass)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !panTrigger) return;
+    map.panTo([panTrigger.coords.lat, panTrigger.coords.lng], { animate: true });
+  }, [panTrigger]);
 
   useEffect(() => {
     const group = layerGroupRef.current;

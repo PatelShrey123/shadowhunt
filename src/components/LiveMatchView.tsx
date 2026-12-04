@@ -64,6 +64,12 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
   const [confirmTag, setConfirmTag] = useState(false);
   const [copiedSnapshot, setCopiedSnapshot] = useState(false);
   const [lastKnownPing, setLastKnownPing] = useState<CompassTarget | null>(null);
+  const [panTrigger, setPanTrigger] = useState<{ coords: Coordinates; seq: number } | null>(null);
+
+  const panToCoords = (coords: Coordinates) => {
+    setFollowGps(false);
+    setPanTrigger((prev) => ({ coords, seq: (prev?.seq ?? 0) + 1 }));
+  };
 
   const prevEventIdRef = useRef<string | null>(state.events[0]?.id ?? null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -345,6 +351,7 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
         youId={state.youId}
         mapStyle={mapStyle}
         followCoords={followGps ? you?.coords ?? null : null}
+        panTrigger={panTrigger}
         onUserDrag={() => setFollowGps(false)}
         simClickMove={gpsMode === 'manual' && state.phase !== 'ended'}
         onSimMove={(coords) => onSendLocation(coords)}
@@ -578,10 +585,16 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
         </div>
       )}
 
-      {/* Hunter Compass Widget (above bottom bar when Hunter in active hunt) */}
+      {/* Hunter Compass Widget (tap to pan map to pinged Shadow) */}
       {state.phase === 'active' && you?.team === 'hunter' && (
         <div className="pointer-events-none fixed left-3 bottom-[84px] z-[1000] max-w-[calc(100vw-6rem)]">
-          <div className="pointer-events-auto">
+          <div
+            className={`pointer-events-auto ${compassTarget ? 'cursor-pointer' : ''}`}
+            onClick={() => {
+              if (compassTarget) panToCoords(compassTarget.coords);
+            }}
+            title={compassTarget ? 'Tap to focus map on this ping' : undefined}
+          >
             <HunterCompass from={you.coords} target={compassTarget} now={now} />
           </div>
         </div>
@@ -626,6 +639,15 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
               >
                 <Navigation className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Follow</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => panToCoords(state.zone.center)}
+                className="sh-cut-sm inline-flex items-center gap-1.5 border border-[#B39DFF]/25 bg-[#140E26] px-2.5 py-2 text-xs font-semibold text-[#BDB3E6] hover:text-white cursor-pointer"
+                title="Focus map on the Arena Zone center"
+              >
+                <span>Zone</span>
               </button>
 
               <button

@@ -30,6 +30,7 @@ import { TacticalMap, MapStyle } from './TacticalMap';
 import { ShadowHuntLogo } from './ShadowHuntLogo';
 import { getInviteBaseUrl } from '../lib/socket';
 import { prepareNativePermissions, supportsNativeBackgroundHunt } from '../lib/nativeHunt';
+import { distanceMeters, formatDistance } from '../lib/format';
 
 interface LobbyViewProps {
   state: MatchViewState;
@@ -81,6 +82,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [locating, setLocating] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'ready' | 'denied'>('idle');
+  const [myGpsCoords, setMyGpsCoords] = useState<Coordinates | null>(null);
 
   const requestPlayerGps = () => {
     if (supportsNativeBackgroundHunt()) {
@@ -92,8 +94,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setGpsStatus('ready');
-        onSendLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setMyGpsCoords(coords);
+        onSendLocation(coords);
       },
       () => setGpsStatus('denied'),
       { enableHighAccuracy: true, timeout: 8000 },
@@ -104,6 +108,25 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     // Warm up native permissions / browser GPS status in lobby before match starts
     if (supportsNativeBackgroundHunt()) {
       prepareNativePermissions().catch(() => {});
+    }
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((res) => {
+          if (res.state === 'granted') {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                setGpsStatus('ready');
+                setMyGpsCoords(coords);
+                onSendLocation(coords);
+              },
+              () => {},
+              { enableHighAccuracy: true, timeout: 6000 },
+            );
+          }
+        })
+        .catch(() => {});
     }
   }, []);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,6 +156,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const shadows = state.players.filter((p) => p.team === 'shadow');
   const hunterSlotsFull =
     state.settings.maxHunters > 0 && hunters.length >= state.settings.maxHunters;
+  const distFromArena = myGpsCoords ? distanceMeters(myGpsCoords, state.zone.center) : 0;
 
   const copyInvite = async () => {
     try {
@@ -904,6 +928,24 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       ))}
                     </div>
                   )}
+                </div>
+              )}
+
+              {isHost && myGpsCoords && distFromArena > 1500 && (
+                <div className="sh-cut-sm flex flex-wrap items-center justify-between gap-2 border border-[#7C4DFF] bg-[#1D1438] px-3 py-2 text-xs">
+                  <span className="text-[#E9E2FF]">
+                    Your GPS is <strong className="text-white">{formatDistance(distFromArena)}</strong> from{' '}
+                    {state.settings.locationLabel || 'this arena'}.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({ center: myGpsCoords, locationLabel: 'My Current GPS' })
+                    }
+                    className="sh-cut-sm bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B0914] hover:bg-[#E9E2FF] cursor-pointer"
+                  >
+                    Move Arena Here
+                  </button>
                 </div>
               )}
             </div>
