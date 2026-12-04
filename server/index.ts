@@ -72,6 +72,24 @@ app.get('/download', (_req, res) => {
   res.redirect(302, APK_RELEASE_URL);
 });
 
+app.get('/.well-known/assetlinks.json', (_req, res) => {
+  const raw = (process.env.ASSETLINKS_SHA256 || '').trim();
+  const fingerprints = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  res.json([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'com.shadowhunt.app',
+        sha256_cert_fingerprints: fingerprints,
+      },
+    },
+  ]);
+});
+
 app.get('/api/matches/:code', (req, res) => {
   const code = req.params.code.trim().toUpperCase();
   const match = matches.get(code);

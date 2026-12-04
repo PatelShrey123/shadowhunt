@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Coordinates, MatchSettings, MatchViewState, Team } from '../shared/types';
 import { getSessionToken, getSocket, onMatchState } from './lib/socket';
+import { subscribeNativeDeepLinks } from './lib/nativeHunt';
 import { LandingPage } from './components/LandingPage';
 import { LobbyView } from './components/LobbyView';
 import { LiveMatchView } from './components/LiveMatchView';
@@ -9,10 +10,19 @@ export const App: React.FC = () => {
   const [matchState, setMatchState] = useState<MatchViewState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const initialCode = useMemo(() => {
+  const [initialCode, setInitialCode] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return (params.get('code') || '').trim().toUpperCase();
+  });
+
+  useEffect(() => {
+    let cleanup = () => {};
+    subscribeNativeDeepLinks((code) => {
+      setInitialCode(code);
+    }).then((unsub) => {
+      cleanup = unsub;
+    });
+    return () => cleanup();
   }, []);
 
   useEffect(() => {

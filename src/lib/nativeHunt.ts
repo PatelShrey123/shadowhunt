@@ -10,12 +10,17 @@ export interface HuntNotificationPayload {
 
 interface HuntTrackerPlugin {
   prepare(): Promise<void>;
+  getLaunchUrl(): Promise<{ url?: string | null }>;
   start(options: HuntNotificationPayload): Promise<void>;
   update(options: HuntNotificationPayload): Promise<void>;
   stop(): Promise<void>;
   addListener(
     eventName: 'locationUpdate',
     listenerFunc: (coords: Coordinates) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    eventName: 'deepLink',
+    listenerFunc: (data: { url?: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
 }
 
@@ -31,6 +36,41 @@ export async function prepareNativePermissions(): Promise<void> {
     await HuntTracker.prepare();
   } catch {
     // ignore
+  }
+}
+
+export function extractRoomCodeFromUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const code = parsed.searchParams.get('code') || '';
+    return code.trim().toUpperCase();
+  } catch {
+    const match = rawUrl.match(/[?&]code=([A-Za-z0-9]{4,8})/);
+    return match ? match[1].toUpperCase() : '';
+  }
+}
+
+export async function subscribeNativeDeepLinks(
+  onCode: (code: string) => void,
+): Promise<() => void> {
+  if (!supportsNativeBackgroundHunt()) return () => {};
+  try {
+    const initial = await HuntTracker.getLaunchUrl();
+    if (initial?.url) {
+      const code = extractRoomCodeFromUrl(initial.url);
+      if (code) onCode(code);
+    }
+    const handle = await HuntTracker.addListener('deepLink', (data) => {
+      if (data?.url) {
+        const code = extractRoomCodeFromUrl(data.url);
+        if (code) onCode(code);
+      }
+    });
+    return () => {
+      handle.remove().catch(() => {});
+    };
+  } catch {
+    return () => {};
   }
 }
 

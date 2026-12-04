@@ -36,11 +36,29 @@ import java.lang.ref.WeakReference;
 )
 public class HuntTrackerPlugin extends Plugin {
     private static WeakReference<HuntTrackerPlugin> activeInstance = new WeakReference<>(null);
+    private static String pendingDeepLinkUrl = null;
 
     @Override
     public void load() {
         super.load();
         activeInstance = new WeakReference<>(this);
+    }
+
+    public static void emitDeepLink(String url) {
+        pendingDeepLinkUrl = url;
+        HuntTrackerPlugin instance = activeInstance.get();
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("url", url);
+        instance.notifyListeners("deepLink", data);
+    }
+
+    @PluginMethod
+    public void getLaunchUrl(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("url", pendingDeepLinkUrl);
+        pendingDeepLinkUrl = null;
+        call.resolve(ret);
     }
 
     public static void emitLocation(double lat, double lng) {

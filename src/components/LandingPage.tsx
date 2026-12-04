@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Crosshair,
   Download,
+  ExternalLink,
   Flag,
   MapPin,
   Server,
@@ -34,11 +35,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   error,
   busy,
 }) => {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => localStorage.getItem('shadowhunt_callsign') || '');
   const [joinCode, setJoinCode] = useState(initialCode.toUpperCase());
   const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create');
   const [serverUrl, setServerUrl] = useState(() => getConfiguredServerUrl());
   const showServerConfig = isNativeApp();
+
+  useEffect(() => {
+    if (initialCode) {
+      setJoinCode(initialCode.toUpperCase());
+      setMode('join');
+    }
+  }, [initialCode]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +54,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       setConfiguredServerUrl(serverUrl);
     }
     const cleanName = name.trim() || 'Agent';
+    localStorage.setItem('shadowhunt_callsign', cleanName);
     if (mode === 'create') {
       onCreateMatch(cleanName);
     } else {
@@ -244,6 +253,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       </span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
+
+                    {!isNativeApp() && mode === 'join' && joinCode.trim().length >= 4 && (
+                      <a
+                        href={`intent://${window.location.host}/?code=${encodeURIComponent(
+                          joinCode.trim().toUpperCase(),
+                        )}#Intent;scheme=${window.location.protocol.replace(':', '')};package=com.shadowhunt.app;end`}
+                        className="sh-cut-sm w-full flex items-center justify-center gap-2 border border-[#B39DFF]/35 bg-[#1D1438] px-4 py-2.5 text-xs font-semibold text-[#E9E2FF] hover:bg-[#2A1670]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-[#B39DFF]" />
+                        <span>Open Room in Android App</span>
+                      </a>
+                    )}
                   </form>
                 </div>
               </div>
