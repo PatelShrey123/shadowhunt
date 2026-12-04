@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --sh-black: #0B0914;
+  --sh-ink: #140E26;
+  --sh-ink-2: #1D1438;
+  --sh-p-900: #2A1670;
+  --sh-p-700: #4A26C9;
+  --sh-p-600: #5B2EE6;
+  --sh-p-500: #7C4DFF;
+  --sh-p-300: #B39DFF;
+  --sh-p-100: #E9E2FF;
+  --sh-white: #FFFFFF;
+  --sh-text: #F4F1FF;
+  --sh-muted: #BDB3E6;
+  --sh-line: rgba(179, 157, 255, 0.18);
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--sh-black);
+    color: var(--sh-text);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.04em;
+  }
+
+  .font-mono-num {
+    font-family: 'Space Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ShadowHunt chamfered cut-corner shape language */
+.sh-cut {
+  --c: 12px;
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+}
+
+.sh-cut-lg {
+  --c: 22px;
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+}
+
+.sh-cut-sm {
+  --c: 7px;
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+}
+
+/* Light sweep hover effect on primary buttons */
+.sh-btn {
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s, color 0.2s, transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sh-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.sh-btn:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sh-btn:active {
+  transform: scale(0.97);
+}
+
+/* Leaflet map tuned to ShadowHunt black-violet palette */
+.leaflet-container {
+  background: #0B0914;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  width: 256px;
+  height: 256px;
+}
+
+.map-style-dark .leaflet-tile-pane {
+  filter: grayscale(100%) invert(92%) contrast(130%) brightness(86%) sepia(22%) hue-rotate(205deg) saturate(145%);
+}
+
+.map-style-satellite .leaflet-tile-pane {
+  filter: brightness(0.84) contrast(1.06) saturate(0.95);
+}
+
+.map-style-street .leaflet-tile-pane {
+  filter: none;
+}
+
+.leaflet-control-zoom a {
+  background-color: #140E26 !important;
+  color: #F4F1FF !important;
+  border-color: rgba(179, 157, 255, 0.22) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #2A1670 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(11, 9, 20, 0.78) !important;
+  color: #BDB3E6 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #E9E2FF !important;
+}
+
+.leaflet-tooltip {
+  background: #140E26 !important;
+  border: 1px solid rgba(179, 157, 255, 0.35) !important;
+  color: #FFFFFF !important;
+  font-family: 'Space Mono', ui-monospace, monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 24px rgba(11, 9, 20, 0.7) !important;
+}
+
+.hud-map-offset .leaflet-bottom {
+  bottom: 78px;
+}
+
+@keyframes ping-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.ping-pulse-ring {
+  animation: ping-ring 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
