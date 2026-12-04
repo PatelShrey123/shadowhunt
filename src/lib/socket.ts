@@ -9,6 +9,7 @@ export function isNativeApp(): boolean {
 }
 
 export function getConfiguredServerUrl(): string {
+  if (!isNativeApp()) return '';
   const stored = localStorage.getItem(SERVER_URL_KEY)?.trim();
   if (stored) return stored.replace(/\/+$/, '');
   const envUrl = (import.meta.env.VITE_SERVER_URL as string | undefined)?.trim();
@@ -62,7 +63,8 @@ export function getSocket(): Socket {
     const url = getConfiguredServerUrl();
     socketInstance = io(url || undefined, {
       autoConnect: true,
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
+      timeout: 15000,
     });
     socketInstance.on('match:state', (state: unknown) => {
       for (const fn of stateListeners) fn(state);

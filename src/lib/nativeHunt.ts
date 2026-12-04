@@ -9,6 +9,7 @@ export interface HuntNotificationPayload {
 }
 
 interface HuntTrackerPlugin {
+  prepare(): Promise<void>;
   start(options: HuntNotificationPayload): Promise<void>;
   update(options: HuntNotificationPayload): Promise<void>;
   stop(): Promise<void>;
@@ -22,6 +23,15 @@ const HuntTracker = registerPlugin<HuntTrackerPlugin>('HuntTracker');
 
 export function supportsNativeBackgroundHunt(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+export async function prepareNativePermissions(): Promise<void> {
+  if (!supportsNativeBackgroundHunt()) return;
+  try {
+    await HuntTracker.prepare();
+  } catch {
+    // ignore
+  }
 }
 
 export async function startNativeHuntService(payload: HuntNotificationPayload): Promise<void> {

@@ -26,38 +26,52 @@ export const App: React.FC = () => {
     setBusy(true);
     setError(null);
     const socket = getSocket();
-    socket.emit(
-      'match:create',
-      { name, sessionToken: getSessionToken() },
-      (res: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
-        setBusy(false);
-        if (!res.ok) {
-          setError(res.error || 'Could not create match.');
-        } else {
-          if (res.state) setMatchState(res.state);
-          if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
-        }
-      },
-    );
+    if (!socket.connected) socket.connect();
+    socket
+      .timeout(12000)
+      .emit(
+        'match:create',
+        { name, sessionToken: getSessionToken() },
+        (err: Error | null, res?: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
+          setBusy(false);
+          if (err || !res) {
+            setError('Could not reach the server. Wait a few seconds and try again.');
+            return;
+          }
+          if (!res.ok) {
+            setError(res.error || 'Could not create match.');
+          } else {
+            if (res.state) setMatchState(res.state);
+            if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
+          }
+        },
+      );
   }, []);
 
   const handleJoinMatch = useCallback((code: string, name: string) => {
     setBusy(true);
     setError(null);
     const socket = getSocket();
-    socket.emit(
-      'match:join',
-      { code, name, sessionToken: getSessionToken() },
-      (res: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
-        setBusy(false);
-        if (!res.ok) {
-          setError(res.error || 'Could not join match.');
-        } else {
-          if (res.state) setMatchState(res.state);
-          if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
-        }
-      },
-    );
+    if (!socket.connected) socket.connect();
+    socket
+      .timeout(12000)
+      .emit(
+        'match:join',
+        { code, name, sessionToken: getSessionToken() },
+        (err: Error | null, res?: { ok: boolean; code?: string; state?: MatchViewState; error?: string }) => {
+          setBusy(false);
+          if (err || !res) {
+            setError('Could not reach the server. Make sure both devices use the same URL and try again.');
+            return;
+          }
+          if (!res.ok) {
+            setError(res.error || 'Could not join match.');
+          } else {
+            if (res.state) setMatchState(res.state);
+            if (res.code) window.history.replaceState(null, '', `/?code=${res.code}`);
+          }
+        },
+      );
   }, []);
 
   const handleLeave = useCallback(() => {
@@ -149,6 +163,7 @@ export const App: React.FC = () => {
         onAutoSplit={handleAutoSplit}
         onToggleReady={handleToggleReady}
         onUpdateSettings={handleUpdateSettings}
+        onSendLocation={handleSendLocation}
         onStartMatch={handleStartMatch}
         onLeave={handleLeave}
         error={error}

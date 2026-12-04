@@ -29,6 +29,7 @@ import {
 import { TacticalMap, MapStyle } from './TacticalMap';
 import { ShadowHuntLogo } from './ShadowHuntLogo';
 import { getInviteBaseUrl } from '../lib/socket';
+import { prepareNativePermissions, supportsNativeBackgroundHunt } from '../lib/nativeHunt';
 
 interface LobbyViewProps {
   state: MatchViewState;
@@ -37,6 +38,7 @@ interface LobbyViewProps {
   onAutoSplit: (hunterCount?: number) => void;
   onToggleReady: () => void;
   onUpdateSettings: (patch: Partial<MatchSettings>) => void;
+  onSendLocation: (coords: Coordinates) => void;
   onStartMatch: () => void;
   onLeave: () => void;
   error: string | null;
@@ -71,12 +73,39 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onAutoSplit,
   onToggleReady,
   onUpdateSettings,
+  onSendLocation,
   onStartMatch,
   onLeave,
   error,
 }) => {
   const [copied, setCopied] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'ready' | 'denied'>('idle');
+
+  const requestPlayerGps = () => {
+    if (supportsNativeBackgroundHunt()) {
+      prepareNativePermissions().catch(() => {});
+    }
+    if (!navigator.geolocation) {
+      setGpsStatus('denied');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsStatus('ready');
+        onSendLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => setGpsStatus('denied'),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
+
+  useEffect(() => {
+    // Warm up native permissions / browser GPS status in lobby before match starts
+    if (supportsNativeBackgroundHunt()) {
+      prepareNativePermissions().catch(() => {});
+    }
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<GeoResult[]>([]);
@@ -240,6 +269,25 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={requestPlayerGps}
+              className={`sh-cut-sm inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                gpsStatus === 'ready'
+                  ? 'border-white/40 bg-[#1D1438] text-white'
+                  : gpsStatus === 'denied'
+                    ? 'border-[#B39DFF]/40 bg-[#2A1670] text-[#E9E2FF]'
+                    : 'border-[#B39DFF]/30 bg-[#140E26] text-[#E9E2FF] hover:bg-[#1D1438]'
+              }`}
+              title="Grant GPS & notification permissions before the match starts"
+            >
+              <LocateFixed className="h-3.5 w-3.5 text-[#B39DFF]" />
+              {gpsStatus === 'ready'
+                ? 'GPS Ready ✓'
+                : gpsStatus === 'denied'
+                  ? 'Allow GPS'
+                  : 'Enable GPS'}
+            </button>
             <button
               type="button"
               onClick={onLeave}

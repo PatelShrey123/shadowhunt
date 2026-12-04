@@ -38,13 +38,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [joinCode, setJoinCode] = useState(initialCode.toUpperCase());
   const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create');
   const [serverUrl, setServerUrl] = useState(() => getConfiguredServerUrl());
-  const [showServerConfig, setShowServerConfig] = useState(
-    () => isNativeApp() && !getConfiguredServerUrl(),
-  );
+  const showServerConfig = isNativeApp();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isNativeApp() || showServerConfig) {
+    if (isNativeApp()) {
       setConfiguredServerUrl(serverUrl);
     }
     const cleanName = name.trim() || 'Agent';
@@ -216,7 +214,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       </div>
                     )}
 
-                    {(isNativeApp() || showServerConfig) && (
+                    {showServerConfig && (
                       <div className="space-y-1.5 pt-1">
                         <label className="flex items-center gap-1.5 font-mono-num text-[10px] font-bold uppercase tracking-[0.14em] text-[#BDB3E6]">
                           <Server className="h-3 w-3 text-[#B39DFF]" />
@@ -226,20 +224,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           type="url"
                           value={serverUrl}
                           onChange={(e) => setServerUrl(e.target.value)}
-                          placeholder="https://your-shadowhunt.onrender.com"
+                          placeholder="https://div2hunt.onrender.com"
                           className="w-full sh-cut-sm border border-[#B39DFF]/25 bg-[#0B0914] px-3 py-2 text-xs text-white placeholder:text-[#BDB3E6]/40 focus:border-[#7C4DFF] focus:outline-none"
                         />
                       </div>
-                    )}
-
-                    {!isNativeApp() && !showServerConfig && (
-                      <button
-                        type="button"
-                        onClick={() => setShowServerConfig(true)}
-                        className="text-[11px] text-[#BDB3E6]/70 hover:text-white underline cursor-pointer"
-                      >
-                        Connect to custom server URL
-                      </button>
                     )}
 
                     <button

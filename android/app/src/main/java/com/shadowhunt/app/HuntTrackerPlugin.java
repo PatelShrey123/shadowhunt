@@ -53,6 +53,35 @@ public class HuntTrackerPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void prepare(PluginCall call) {
+        if (getPermissionState("location") != PermissionState.GRANTED) {
+            requestPermissionForAlias("location", call, "onPrepareLocation");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "onPrepareNotifications");
+            return;
+        }
+        call.resolve();
+    }
+
+    @PermissionCallback
+    private void onPrepareLocation(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "onPrepareNotifications");
+            return;
+        }
+        call.resolve();
+    }
+
+    @PermissionCallback
+    private void onPrepareNotifications(PluginCall call) {
+        call.resolve();
+    }
+
+    @PluginMethod
     public void start(PluginCall call) {
         if (getPermissionState("location") != PermissionState.GRANTED) {
             requestPermissionForAlias("location", call, "onLocationPermission");
