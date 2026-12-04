@@ -10,6 +10,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -39,8 +42,21 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Publish direct ShadowHunt.apk to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ShadowHunt.apk
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest ShadowHunt.apk --clobber
+          else
+            gh release create latest ShadowHunt.apk \
+              --title "ShadowHunt Android APK (Latest)" \
+              --notes "Direct Android APK install (no unzip required)."
+          fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: shadowhunt-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ShadowHunt.apk
